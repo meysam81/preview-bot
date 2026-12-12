@@ -74,15 +74,22 @@ jobs:
         uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
       # release-please already created the release with its notes; goreleaser's
       # default release mode (keep-existing) only uploads the artifacts to it.
+      # nix-hash, for the nix package goreleaser pushes to meysam81/nur.
+      - if: steps.release-please.outputs.releases_created == 'true'
+        name: Install nix
+        uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       - if: steps.release-please.outputs.releases_created == 'true'
         name: Goreleaser
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          # Without the HOMEBREW_TAP_GITHUB_TOKEN secret the release still
+          # ships; only the brew cask and the nix package are skipped.
+          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew,nix' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
       - if: steps.release-please.outputs.releases_created == 'true'
         name: Build docker
         uses: meysam81/build-docker@4702dd58cc9a0c0499fbdfe1e1bf8c23d4bc7c8c # main
