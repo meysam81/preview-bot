@@ -207,8 +207,20 @@ cosign verify ghcr.io/meysam81/preview-bot:v<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Each release binary has a `.sig` and a `.pem` beside it, which `cosign verify-blob` takes the same
-way.
+### Verify a download
+
+`checksums.txt` lists the hash of every archive, and `checksums.txt.sigstore.json` is the cosign
+signature over that list. Verify the list, then the download:
+
+```sh
+cosign verify-blob --bundle checksums.txt.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github.com/meysam81/preview-bot/' \
+  checksums.txt
+sha256sum --ignore-missing -c checksums.txt
+```
+
+Releases up to v1.6.0 have a `.sig` and a `.pem` per binary instead.
 
 ## Contributing and security
 

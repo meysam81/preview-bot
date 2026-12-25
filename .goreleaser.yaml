@@ -36,16 +36,24 @@ changelog:
       - "^docs:"
       - "^test:"
 
-binary_signs:
-  - cmd: cosign
+# Keyless cosign signature over checksums.txt, which covers every archive and
+# SBOM. The bundle holds the signature, the Fulcio certificate and the
+# transparency log entry:
+#
+#   cosign verify-blob --bundle checksums.txt.sigstore.json \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     --certificate-identity-regexp '^https://github.com/meysam81/preview-bot/' \
+#     checksums.txt
+signs:
+  - id: checksums
+    cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
     args:
       - sign-blob
-      - --output-signature=${signature}
-      - --output-certificate=${certificate}
-      - ${artifact}
       - --yes
-    certificate: '${artifact}_{{- tolower .Os }}_{{- if eq .Arch "386" }}i386{{- else }}{{ .Arch }}{{ end }}{{- if .Arm }}v{{ .Arm }}{{ end }}.pem'
-    signature: '${artifact}_{{- tolower .Os }}_{{- if eq .Arch "386" }}i386{{- else }}{{ .Arch }}{{ end }}{{- if .Arm }}v{{ .Arm }}{{ end }}.sig'
+      - --bundle=${signature}
+      - ${artifact}
     output: true
 
 checksum:
